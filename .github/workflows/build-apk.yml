@@ -40,6 +40,12 @@ jobs:
       - name: Generate Android project files
         run: flutter create . --platforms=android --org com.sportsvalley.attendance --project-name sports_valley_employee
 
+      - name: Add INTERNET permission to AndroidManifest.xml
+        run: |
+          if ! grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          fi
+
       - name: Install Flutter packages
         run: flutter pub get
 
