@@ -53,7 +53,7 @@ export default function App() {
     }
     apiRequest('/auth/me')
       .then((res) => {
-        if (res.user?.role === 'SUPER_ADMIN') setUser(res.user);
+        if (res.user) setUser(res.user);
         else setToken('');
       })
       .catch(() => setToken(''))
@@ -70,8 +70,12 @@ export default function App() {
     setUser(null);
   };
 
-  if (checking) return <div style={{ padding: 40 }}>Loading Sports Valley Admin...</div>;
+  if (checking) return <div style={{ padding: 40 }}>Loading Sports Valley...</div>;
   if (!user) return <LoginScreen onSuccess={(u) => setUser(u)} />;
+
+  if (user.role === 'EMPLOYEE') {
+    return <StaffPortal user={user} onLogout={handleLogout} />;
+  }
 
   return (
     <div className="app-shell">
@@ -111,10 +115,18 @@ export default function App() {
 }
 
 function LoginScreen({ onSuccess }) {
+  const [loginType, setLoginType] = useState('ADMIN'); // 'ADMIN' | 'STAFF'
   const [employeeCode, setEmployeeCode] = useState('ADMIN001');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const switchType = (type) => {
+    setLoginType(type);
+    setError('');
+    setEmployeeCode(type === 'ADMIN' ? 'ADMIN001' : 'SV001');
+    setPassword('');
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -125,8 +137,11 @@ function LoginScreen({ onSuccess }) {
         method: 'POST',
         body: JSON.stringify({ employeeCode, password }),
       });
-      if (res.user.role !== 'SUPER_ADMIN') {
-        throw new Error('This dashboard is for the Super Admin account only.');
+      if (loginType === 'ADMIN' && res.user.role !== 'SUPER_ADMIN') {
+        throw new Error('This account is a Staff account. Please switch to Staff Login.');
+      }
+      if (loginType === 'STAFF' && res.user.role !== 'EMPLOYEE') {
+        throw new Error('This account is the Super Admin account. Please switch to Admin Login.');
       }
       setToken(res.token);
       onSuccess(res.user);
@@ -141,19 +156,146 @@ function LoginScreen({ onSuccess }) {
     <div className="login-shell">
       <form className="login-card" onSubmit={submit}>
         <img src="/sports_valley_logo.jpg" alt="Sports Valley" className="login-logo" />
-        <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Super Admin Console</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
+          <button
+            type="button"
+            className="btn"
+            style={{
+              justifyContent: 'center',
+              background: loginType === 'ADMIN' ? '#fff' : '#18181b',
+              color: loginType === 'ADMIN' ? '#000' : '#a1a1aa',
+              borderColor: '#3f3f46',
+            }}
+            onClick={() => switchType('ADMIN')}
+          >
+            Admin Login
+          </button>
+          <button
+            type="button"
+            className="btn"
+            style={{
+              justifyContent: 'center',
+              background: loginType === 'STAFF' ? '#fff' : '#18181b',
+              color: loginType === 'STAFF' ? '#000' : '#a1a1aa',
+              borderColor: '#3f3f46',
+            }}
+            onClick={() => switchType('STAFF')}
+          >
+            Staff Login
+          </button>
+        </div>
+        <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>
+          {loginType === 'ADMIN' ? 'Super Admin Login' : 'Staff Attendance Login'}
+        </h2>
         <p style={{ margin: '0 0 18px', fontSize: 13, color: '#a1a1aa' }}>
-          Employee Attendance & Work-Time Management
+          {loginType === 'ADMIN'
+            ? 'Manage employees, attendance records, and reports'
+            : 'Clock in/out and track Shop or Personal work'}
         </p>
         {error && <div className="error-box">{error}</div>}
-        <label style={{ fontSize: 12, color: '#d4d4d8' }}>Admin ID</label>
+        <label style={{ fontSize: 12, color: '#d4d4d8' }}>
+          {loginType === 'ADMIN' ? 'Admin ID' : 'Employee ID'}
+        </label>
         <input value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} required />
         <label style={{ fontSize: 12, color: '#d4d4d8' }}>Password</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <button className="btn" style={{ width: '100%', justifyContent: 'center', background: '#fff', color: '#000' }} disabled={loading}>
-          {loading ? 'Signing in...' : 'Sign In'}
+          {loading ? 'Signing in...' : loginType === 'ADMIN' ? 'Sign In as Admin' : 'Sign In as Staff'}
         </button>
       </form>
+    </div>
+  );
+}
+
+function StaffPortal({ user, onLogout }) {
+  const [data, setData] = useState(null);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    apiRequest('/employee/today')
+      .then((res) => setData(res))
+      .catch((err) => setError(err.message));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const act = async (path, body) => {
+    setBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      const res = await apiRequest(path, { method: 'POST', body: JSON.stringify(body || {}) });
+      setMsg(res.message || 'Done');
+      setReason('');
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const att = data?.attendance;
+  const active = att?.activeInterval;
+
+  return (
+    <div style={{ maxWidth: 520, margin: '0 auto', padding: 20 }}>
+      <div className="topbar">
+        <div>
+          <h2 style={{ margin: 0 }}>{user.name}</h2>
+          <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{user.employeeCode} · {data?.workDate || ''}</div>
+        </div>
+        <button className="btn secondary" onClick={onLogout}><LogOut size={14} /> Logout</button>
+      </div>
+      {error && <div className="error-box">{error}</div>}
+      {msg && <div style={{ background: '#dcfce7', color: '#166534', padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{msg}</div>}
+      <div className="panel">
+        <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>Status</div>
+        <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 14 }}>{att?.status || 'NOT CLOCKED IN'}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, fontSize: 13 }}>
+          <div><strong>In:</strong> {fmtTime(att?.clockInAt)}</div>
+          <div><strong>Out:</strong> {fmtTime(att?.clockOutAt)}</div>
+          <div><strong>Net:</strong> {fmtDuration(att?.netDurationSeconds)}</div>
+          <div><strong>Shop:</strong> {fmtDuration(att?.shopWorkDurationSeconds)}</div>
+          <div><strong>Personal:</strong> {fmtDuration(att?.personalWorkDurationSeconds)}</div>
+        </div>
+      </div>
+
+      {!att && (
+        <button className="btn" style={{ width: '100%', justifyContent: 'center', padding: 14 }} disabled={busy} onClick={() => act('/employee/clock-in')}>
+          CLOCK IN
+        </button>
+      )}
+
+      {att && !att.clockOutAt && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {!active ? (
+            <>
+              <input placeholder="Optional reason for Shop/Personal work" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <button className="btn" style={{ justifyContent: 'center', background: '#3730a3' }} disabled={busy} onClick={() => act('/employee/intervals/start', { type: 'SHOP', reason })}>
+                  Start Shop Work
+                </button>
+                <button className="btn" style={{ justifyContent: 'center', background: '#b45309' }} disabled={busy} onClick={() => act('/employee/intervals/start', { type: 'PERSONAL', reason })}>
+                  Start Personal
+                </button>
+              </div>
+            </>
+          ) : (
+            <button className="btn" style={{ justifyContent: 'center', background: '#b45309', padding: 14 }} disabled={busy} onClick={() => act('/employee/intervals/end')}>
+              End {active.type === 'SHOP' ? 'Shop Work' : 'Personal Work'}
+            </button>
+          )}
+          <button className="btn" style={{ justifyContent: 'center', background: '#15803d', padding: 14 }} disabled={busy || !!active} onClick={() => act('/employee/clock-out')}>
+            CLOCK OUT
+          </button>
+        </div>
+      )}
     </div>
   );
 }
