@@ -388,6 +388,8 @@ function EmployeesView() {
   const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
   const [form, setForm] = useState({ employeeCode: '', name: '', phone: '', password: '' });
   const [error, setError] = useState('');
 
@@ -409,6 +411,21 @@ function EmployeesView() {
       setForm({ employeeCode: '', name: '', phone: '', password: '' });
       setShowCreate(false);
       load();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const resetPassword = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await apiRequest(`/admin/employees/${resetTarget.id}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ password: newPassword, reason: 'Password reset by Super Admin' }),
+      });
+      setResetTarget(null);
+      setNewPassword('');
     } catch (err) {
       setError(err.message);
     }
@@ -450,7 +467,10 @@ function EmployeesView() {
                 <td>{e.name}</td>
                 <td>{e.phone || '—'}</td>
                 <td><span className={`badge ${e.isActive ? 'COMPLETED' : 'INCOMPLETE'}`}>{e.isActive ? 'ACTIVE' : 'INACTIVE'}</span></td>
-                <td>
+                <td style={{ display: 'flex', gap: 6 }}>
+                  <button className="btn secondary" onClick={() => { setResetTarget(e); setNewPassword(''); }}>
+                    Reset Password
+                  </button>
                   <button className="btn secondary" onClick={() => toggleActive(e)}>
                     {e.isActive ? 'Deactivate' : 'Reactivate'}
                   </button>
@@ -476,6 +496,20 @@ function EmployeesView() {
             <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
               <button type="button" className="btn secondary" onClick={() => setShowCreate(false)}>Cancel</button>
               <button type="submit" className="btn">Create</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {resetTarget && (
+        <div className="modal-backdrop">
+          <form className="modal" onSubmit={resetPassword}>
+            <h3 style={{ marginTop: 0 }}>Reset Password — {resetTarget.name} ({resetTarget.employeeCode})</h3>
+            <label>New Password (min 6 chars)</label>
+            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={6} required />
+            <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
+              <button type="button" className="btn secondary" onClick={() => setResetTarget(null)}>Cancel</button>
+              <button type="submit" className="btn">Reset Password</button>
             </div>
           </form>
         </div>
