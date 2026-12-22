@@ -18,8 +18,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.initState();
     ApiService.getHistory()
         .then((res) => setState(() => _records = (res['records'] as List<dynamic>? ?? [])))
-        .catch((e) => setState(() => _error = e.toString().replaceFirst('Exception: ', '')))
-        .finally(() => setState(() => _loading = false));
+        .catchError((e) => setState(() => _error = e.toString().replaceFirst('Exception: ', '')))
+        .whenComplete(() => setState(() => _loading = false));
   }
 
   String _fmt(int s) {
