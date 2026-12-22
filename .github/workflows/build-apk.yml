@@ -1,0 +1,55 @@
+name: Build Sports Valley Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'employee_app/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Backend API base URL (e.g. https://your-api.onrender.com/api)'
+        required: false
+        default: 'http://10.0.2.2:5000/api'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: employee_app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.x'
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android project files
+        run: flutter create . --platforms=android --org com.sportsvalley.attendance
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: |
+          API_URL="${{ github.event.inputs.api_base_url || 'http://10.0.2.2:5000/api' }}"
+          flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sports-valley-employee-apk
+          path: employee_app/build/app/outputs/flutter-apk/app-release.apk
