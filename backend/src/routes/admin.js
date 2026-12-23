@@ -235,6 +235,24 @@ router.get('/attendance', async (req, res) => {
         .limit(limit),
     ]);
 
+    const intervals = records.length
+      ? await WorkInterval.find({ attendanceDayId: { $in: records.map((record) => record._id) } })
+          .select('attendanceDayId type reason startAt')
+          .sort({ startAt: 1 })
+      : [];
+    const reasonsByAttendance = new Map();
+    for (const interval of intervals) {
+      const attendanceId = String(interval.attendanceDayId);
+      const reasons = reasonsByAttendance.get(attendanceId) || [];
+      reasons.push({
+        id: interval._id,
+        type: interval.type,
+        reason: interval.reason,
+        startAt: interval.startAt,
+      });
+      reasonsByAttendance.set(attendanceId, reasons);
+    }
+
     return res.json({
       page,
       limit,
@@ -254,6 +272,7 @@ router.get('/attendance', async (req, res) => {
         netDurationSeconds: r.netDurationSeconds,
         outOfHoursFlag: r.outOfHoursFlag,
         outOfHoursReasons: r.outOfHoursReasons,
+        workReasons: reasonsByAttendance.get(String(r._id)) || [],
       })),
     });
   } catch (err) {

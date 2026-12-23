@@ -413,6 +413,7 @@ function AttendanceView() {
               <th>Gross</th>
               <th>Shop Work</th>
               <th>Personal</th>
+              <th>Work Reasons</th>
               <th>Net</th>
               <th>Status</th>
               <th>Flag</th>
@@ -421,7 +422,7 @@ function AttendanceView() {
           </thead>
           <tbody>
             {records.length === 0 ? (
-              <tr><td colSpan={12} style={{ textAlign: 'center', padding: 24, color: 'var(--ink-muted)' }}>No attendance records found.</td></tr>
+              <tr><td colSpan={13} style={{ textAlign: 'center', padding: 24, color: 'var(--ink-muted)' }}>No attendance records found.</td></tr>
             ) : records.map((r) => (
               <tr key={r.id}>
                 <td><strong>{r.employee?.employeeCode}</strong></td>
@@ -432,6 +433,16 @@ function AttendanceView() {
                 <td>{fmtDuration(r.grossDurationSeconds)}</td>
                 <td>{fmtDuration(r.shopWorkDurationSeconds)}</td>
                 <td>{fmtDuration(r.personalWorkDurationSeconds)}</td>
+                <td className="work-reasons">
+                  {r.workReasons?.length
+                    ? r.workReasons.map((workReason) => (
+                        <div className="work-reason" key={workReason.id}>
+                          <strong>{workReason.type === 'SHOP' ? 'Shop Work' : 'Personal Work'}</strong>
+                          {` · ${fmtTime(workReason.startAt)} — ${workReason.reason || 'No reason entered'}`}
+                        </div>
+                      ))
+                    : '—'}
+                </td>
                 <td><strong>{fmtDuration(r.netDurationSeconds)}</strong></td>
                 <td><span className={`badge ${r.status}`}>{r.status}</span></td>
                 <td>{r.outOfHoursFlag ? <span className="badge FLAG">OUT</span> : '—'}</td>

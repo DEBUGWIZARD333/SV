@@ -176,6 +176,17 @@ th, td {
   white-space: nowrap;
 }
 th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
+.work-reasons {
+  min-width: 220px;
+  max-width: 360px;
+  white-space: normal;
+  line-height: 1.4;
+}
+.work-reason + .work-reason {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
 
 .badge {
   display: inline-flex;
