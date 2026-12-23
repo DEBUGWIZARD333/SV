@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const path = require('path');
 const config = require('./config');
 
 const authRoutes = require('./routes/auth');
@@ -30,6 +31,17 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/employee', employeeRoutes);
 app.use('/api/admin', adminRoutes);
+
+if (config.nodeEnv === 'production') {
+  const webDist = path.resolve(__dirname, '../../admin-web/dist');
+  app.use(express.static(webDist));
+  app.get('*', (req, res, next) => {
+    if (req.path === '/api' || req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(webDist, 'index.html'), (err) => {
+      if (err) next(err);
+    });
+  });
+}
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });

@@ -4,8 +4,15 @@ const app = require('./app');
 
 async function start() {
   try {
+    if (config.nodeEnv === 'production' && !config.mongodbUri) {
+      throw new Error('MONGODB_URI must be set in production.');
+    }
+    if (config.nodeEnv === 'production' && !config.jwtSecret) {
+      throw new Error('JWT_SECRET must be set in production.');
+    }
+
     await mongoose.connect(config.mongodbUri);
-    console.log(`Connected to MongoDB: ${config.mongodbUri}`);
+    console.log('Connected to MongoDB.');
     app.listen(config.port, () => {
       console.log(`Sports Valley API running on http://localhost:${config.port}`);
     });

@@ -4,8 +4,8 @@ Full-stack attendance system built for **Sports Valley** (`PLAY PERFORM WIN`) to
 
 ## Architecture
 - **`backend/`** — Node.js + Express + MongoDB (Mongoose) REST API with JWT + server-side session revocation (`bcryptjs` password hashing, strict role checks, `Asia/Kolkata` timezone, ExcelJS & PDFKit exports).
-- **`admin-web/`** — React + Vite responsive Super Admin dashboard (connected to `/api`).
-- **`employee_app/`** — Flutter Android & iOS mobile app with secure token storage (`flutter_secure_storage`) and bundled Sports Valley logo.
+- **`admin-web/`** — Responsive React + Vite website for Super Admin and staff, including a browser-based staff attendance portal.
+- **`employee_app/`** — Optional Flutter Android & iOS client; it is not required for the website.
 - **`assets/logo/sports_valley_logo.jpg`** — Official Sports Valley logo used across web, mobile, and PDF exports.
 
 ## Business Rules Implemented
@@ -41,6 +41,7 @@ npm run dev
 Opens at `http://localhost:5173`.
 
 ### 3. Flutter Employee App (Android & iOS)
+This optional native client is not needed to use the website on iPhone or other devices.
 *(Note: Install Flutter SDK and add `flutter` to your `PATH`.)*
 ```powershell
 cd employee_app
@@ -49,8 +50,19 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5000/api
 ```
 *(For iOS Simulator use `http://127.0.0.1:5000/api`.)*
 
+## Public Website Deployment
+
+The repository includes a Render Blueprint in `render.yaml`. It builds the responsive website and serves it together with the API from one public URL. Employees can use **Staff Login** in Safari on iPhone; no app installation is needed. MongoDB Atlas provides shared persistent data for all devices.
+
+1. Create a MongoDB Atlas cluster and a database user with access only to the application database. Add the hosting service to the Atlas network access list and copy the Atlas connection string for `sports_valley_attendance`.
+2. Connect this GitHub repository to Render and create a Blueprint from `render.yaml`. The blueprint does not auto-deploy on future Git pushes.
+3. When prompted, set `MONGODB_URI`, `SEED_ADMIN_CODE`, and `SEED_ADMIN_PASSWORD` in Render. Use a unique database password and an initial admin password of at least 16 characters. Render generates `JWT_SECRET`; do not put real secrets in the repository or chat.
+4. After the first successful deployment, open the Render URL and sign in using the admin code and password entered in Render. Production seeding creates only this Super Admin; it does not add demo employees. Add real staff accounts from the admin dashboard.
+
+The blueprint uses Render's free web-service plan to avoid starting a paid service. Free services may sleep when idle, so the first visit after inactivity can be delayed. Choose an always-on paid plan only if that delay is unacceptable; hosting charges are not authorized by this configuration.
+
 ## Local Dev Seed Accounts
-> **Important:** Change passwords before production deployment.
+These sample accounts and records are for local development only; production seeding does not create them.
 - **Super Admin**: `ADMIN001` / `Admin@123`
 - **Sample Staff**: `SV001`, `SV002`, `SV003` / `Staff@123`
 

@@ -7,7 +7,44 @@ const WorkInterval = require('./models/WorkInterval');
 const { calculateDayDurations } = require('./utils/calculations');
 const { getWorkDateIST } = require('./utils/time');
 
+async function seedProductionAdmin() {
+  const adminCode = String(process.env.SEED_ADMIN_CODE || '').trim().toUpperCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || '';
+
+  if (!adminCode || adminPassword.length < 16) {
+    throw new Error('Production seeding requires SEED_ADMIN_CODE and a SEED_ADMIN_PASSWORD of at least 16 characters.');
+  }
+
+  try {
+    await mongoose.connect(config.mongodbUri);
+    let admin = await User.findOne({ employeeCode: adminCode });
+    if (admin && admin.role !== 'SUPER_ADMIN') {
+      throw new Error(`Employee code ${adminCode} already belongs to a non-admin account.`);
+    }
+
+    if (!admin) {
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
+      admin = await User.create({
+        employeeCode: adminCode,
+        name: 'Sports Valley Super Admin',
+        passwordHash,
+        role: 'SUPER_ADMIN',
+        isActive: true,
+      });
+    }
+
+    console.log(`Production Super Admin is ready: ${admin.employeeCode}`);
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
 async function seed() {
+  if (config.nodeEnv === 'production') {
+    await seedProductionAdmin();
+    return;
+  }
+
   await mongoose.connect(config.mongodbUri);
   console.log('Connected to MongoDB for seeding...');
 
