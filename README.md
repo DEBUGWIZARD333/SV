@@ -57,7 +57,7 @@ The repository includes a Render Blueprint in `render.yaml`. It builds the respo
 1. Create a MongoDB Atlas cluster and a database user with access only to the application database. Add the hosting service to the Atlas network access list and copy the Atlas connection string for `sports_valley_attendance`.
 2. Connect this GitHub repository to Render and create a Blueprint from `render.yaml`. The blueprint does not auto-deploy on future Git pushes.
 3. When prompted, set `MONGODB_URI`, `SEED_ADMIN_CODE`, and `SEED_ADMIN_PASSWORD` in Render. Use a unique database password and an initial admin password of at least 16 characters. Render generates `JWT_SECRET`; do not put real secrets in the repository or chat.
-4. After the first successful deployment, open the Render URL and sign in using the admin code and password entered in Render. Production seeding creates only this Super Admin; it does not add demo employees. Add real staff accounts from the admin dashboard.
+4. After the first successful deployment, open the Render URL and sign in using the admin code and password entered in Render. Production seeding creates only this Super Admin; it does not add demo employees. The Render `SEED_ADMIN_PASSWORD` remains authoritative and is reapplied to this Super Admin when the service starts. Add real staff accounts from the admin dashboard.
 
 The blueprint uses Render's free web-service plan to avoid starting a paid service. Free services may sleep when idle, so the first visit after inactivity can be delayed. Choose an always-on paid plan only if that delay is unacceptable; hosting charges are not authorized by this configuration.
 

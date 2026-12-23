@@ -31,6 +31,9 @@ async function seedProductionAdmin() {
         role: 'SUPER_ADMIN',
         isActive: true,
       });
+    } else if (!(await bcrypt.compare(adminPassword, admin.passwordHash))) {
+      admin.passwordHash = await bcrypt.hash(adminPassword, 10);
+      await admin.save();
     }
 
     console.log(`Production Super Admin is ready: ${admin.employeeCode}`);
